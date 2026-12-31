@@ -35,7 +35,7 @@ use function Livewire\on;
 #[ExtensionMeta(
     name: 'Regions',
     description: 'Money, language, tax and terms by country, with VAT numbers checked at the register of the EU.',
-    version: '1.0.0',
+    version: '1.0.1',
     author: 'Bloxent by Zrzur',
     url: 'https://github.com/bloxent/paymenter-regions',
     icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiBmaWxsPSJub25lIj48bWFzayBpZD0iciI+PHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNODYgMTE4QzcwIDk4IDYxIDg3IDYxIDczYTI1IDI1IDAgMCAxIDUwIDBDMTExIDg3IDEwMiA5OCA4NiAxMThaIiBmaWxsPSIjMDAwIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMTUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L21hc2s+PGcgbWFzaz0idXJsKCNyKSI+PGNpcmNsZSBjeD0iNTYiIGN5PSI1NiIgcj0iNDYiIGZpbGw9IiM4RTg3RTAiLz48cGF0aCBkPSJNMzQgMjZDNDYgMTggNjAgMjQgNTcgMzNTNDAgNDAgMzggNTBTMjIgNTMgMjAgNDVTMjUgMzEgMzQgMjZaIiBmaWxsPSIjRUFFNkZDIi8+PHBhdGggZD0iTTI4IDcwQzM4IDY2IDUwIDcyIDQ3IDgwUzM3IDk2IDMwIDg4UzIwIDc0IDI4IDcwWiIgZmlsbD0iIzU3NTE5OSIvPjxwYXRoIGQ9Ik03NCAyNEM4MiAyMiA5MiAzNCA5MCA0MlM3NCA0MiA3MiAzNlM2OCAyNiA3NCAyNFoiIGZpbGw9IiM1NzUxOTkiLz48L2c+PHBhdGggZD0iTTg2IDExOEM3MCA5OCA2MSA4NyA2MSA3M2EyNSAyNSAwIDAgMSA1MCAwQzExMSA4NyAxMDIgOTggODYgMTE4WiIgZmlsbD0iI0YyQUI2MiIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iNzMiIHI9IjkiIGZpbGw9IiM3QTRBMUMiLz48L3N2Zz4=',
