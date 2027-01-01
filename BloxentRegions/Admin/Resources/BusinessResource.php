@@ -3,6 +3,7 @@
 namespace Paymenter\Extensions\Others\BloxentRegions\Admin\Resources;
 
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -43,7 +44,7 @@ class BusinessResource extends Resource
             ])
             ->recordActions([
                 Action::make('ask')->label('Ask again')->authorize('update')->action(fn (Business $record) => Notification::make()->title(self::STATES[Vat::ask($record)->state])->success()->send()),
-                DeleteAction::make()->modalDescription('From then on they pay the normal tax, until they put a number in again.'),
+                ActionGroup::make([DeleteAction::make()->modalDescription('From then on they pay the normal tax, until they put a number in again.')]),
             ]);
     }
 

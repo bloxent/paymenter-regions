@@ -29,4 +29,9 @@ return [
     'agree' => 'Einverstanden',
     'agreed' => 'Danke.',
     'since' => 'Gültig seit :day',
+    'area' => 'Bundesstaat oder Provinz',
+    'choose_area' => 'Wähle deinen Bundesstaat',
+    'need_area' => 'Bitte sag uns, in welchem Bundesstaat oder welcher Provinz du lebst, damit die Steuer stimmt.',
+    'free' => 'Du kaufst ohne Steuer.',
+    'free_until' => 'Du kaufst bis :day ohne Steuer.',
 ];

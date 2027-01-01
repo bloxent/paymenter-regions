@@ -29,4 +29,9 @@ return [
     'agree' => 'I agree',
     'agreed' => 'Thank you.',
     'since' => 'In force since :day',
+    'area' => 'State or province',
+    'choose_area' => 'Choose your state',
+    'need_area' => 'Please say which state or province you live in, so that the tax is right.',
+    'free' => 'You buy without tax.',
+    'free_until' => 'You buy without tax until :day.',
 ];

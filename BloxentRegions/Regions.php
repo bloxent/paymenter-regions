@@ -17,7 +17,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Paymenter\Extensions\Others\BloxentRegions\Models\Business;
+use Paymenter\Extensions\Others\BloxentRegions\Models\Area;
 use Paymenter\Extensions\Others\BloxentRegions\Models\Paper;
+use Paymenter\Extensions\Others\BloxentRegions\Models\Person;
 use Paymenter\Extensions\Others\BloxentRegions\Models\Region;
 
 /** Where somebody is, and what that means. */
@@ -105,7 +107,28 @@ class Regions
         return Plan::where('type', '!=', 'free')->where('priceable_type', (new Product)->getMorphClass())->whereDoesntHave('prices', fn ($price) => $price->where('currency_code', $currency)->whereNotNull('price'))->count();
     }
 
-    public static function live(?User $user, string $country): void
+    /** @return Collection<int, Area> the states of a country that have taxes of their own */
+    public static function areas(?string $country): Collection
+    {
+        return $country ? once(fn () => Area::where('country', $country)->where('code', '!=', '')->orderBy('name')->get()) : collect();
+    }
+
+    /** The state somebody lives in, as long as it is one of the country they said. */
+    public static function area(?User $user): ?Area
+    {
+        $id = $user ? once(fn () => Person::where('user_id', $user->id)->value('area_id')) : null;
+        $country = self::country($user);
+
+        return self::areas($country)->firstWhere('id', (int) ($id ?? (request()->hasSession() ? session('bxregions.area') : 0)));
+    }
+
+    /** Somebody the team lets buy without tax. */
+    public static function free(?User $user): ?Person
+    {
+        return $user ? once(fn () => Person::where('user_id', $user->id)->free()->first()) : null;
+    }
+
+    public static function live(?User $user, string $country, ?int $area = null): void
     {
         if (self::code($country) !== $country) {
             throw new Refused('country_wrong');
@@ -117,8 +140,12 @@ class Regions
             }
             Property::updateOrCreate(['key' => 'country', 'model_id' => $user->id, 'model_type' => $user->getMorphClass()], ['name' => $field?->name ?? 'Country', 'value' => config("app.countries.$country"), 'custom_property_id' => $field?->id]);
             $user->unsetRelation('properties');
+            $there = $area ? Area::where('country', $country)->where('code', '!=', '')->find($area) : null;
+            if ($there || Person::where('user_id', $user->id)->exists()) {
+                Person::updateOrCreate(['user_id' => $user->id], ['area_id' => $there?->id]);
+            }
         }
-        session(['bxregions.country' => $country]);
+        session(['bxregions.country' => $country, 'bxregions.area' => $area]);
         self::changed();
         self::dress($country, true);
     }
@@ -138,20 +165,29 @@ class Regions
      * Paymenter asks for a rate by country alone. Here it hears who it is for.
      *
      * The only place that asks is Settings::tax(). Should that ever change, everybody pays the normal tax.
+     *
+     * @return array{?User}|null
      */
-    public static function rate(Builder $query): void
+    public static function asks(): ?array
     {
         foreach (debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 60) as $step) {
             if (($step['class'] ?? null) === Settings::class && $step['function'] === 'tax') {
-                $user = ($step['args'][0] ?? null) ?: Auth::user();
-                if (self::reverse($user)) {
-                    $query->whereRaw('1 = 0');
-                } elseif (! $user && ($country = self::country())) {
-                    $query->orWhere('country', $country)->orderByRaw("country = 'all'");
-                }
-
-                return;
+                return [($step['args'][0] ?? null) ?: Auth::user()];
             }
+        }
+
+        return null;
+    }
+
+    public static function rate(Builder $query): void
+    {
+        if (! ($who = self::asks())) {
+            return;
+        }
+        if (self::reverse($who[0]) || self::free($who[0])) {
+            $query->whereRaw('1 = 0');
+        } elseif (! $who[0] && ($country = self::country())) {
+            $query->orWhere('country', $country)->orderByRaw("country = 'all'");
         }
     }
 

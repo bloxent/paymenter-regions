@@ -14,6 +14,7 @@ use Paymenter\Extensions\Others\BloxentRegions\Eu;
 use Paymenter\Extensions\Others\BloxentRegions\Money;
 use Paymenter\Extensions\Others\BloxentRegions\Regions;
 use Paymenter\Extensions\Others\BloxentRegions\Report;
+use Paymenter\Extensions\Others\BloxentRegions\World;
 
 class Taxes extends Page
 {
@@ -60,11 +61,21 @@ class Taxes extends Page
                     [$new, $changed] = Eu::write($data['home'] ?: null, (bool) $data['change']);
                     Notification::make()->title("New: $new. Changed: $changed.")->body(config('settings.tax_enabled') ? null : 'Taxes are still off in the settings of Paymenter.')->success()->send();
                 }),
+            Action::make('world')->label('Rates of other countries')->color('gray')->visible($may)
+                ->modalDescription('Countries outside the EU, as public lists had them on '.World::DAY.'. Choose only those where you have to take tax: mostly your own, and those where you are registered. Look them over afterwards under Tax rates.')
+                ->schema([
+                    Select::make('countries')->label('Countries')->multiple()->searchable()->required()->options(World::names(...)),
+                    Checkbox::make('change')->label('Change those that are there already'),
+                ])
+                ->action(function (array $data): void {
+                    [$new, $changed] = World::write((array) $data['countries'], (bool) $data['change']);
+                    Notification::make()->title("New: $new. Changed: $changed.")->body(config('settings.tax_enabled') ? null : 'Taxes are still off in the settings of Paymenter.')->success()->send();
+                }),
             Action::make('prices')->label('Prices in another money')->color('gray')->visible($may)
                 ->schema([
                     Select::make('from')->label('From')->options($money)->default(fn (): ?string => config('settings.default_currency'))->required(),
                     Select::make('to')->label('To')->options($money)->required()->different('from'),
-                    TextInput::make('rate')->label('One of the first is so many of the second')->numeric()->required()->gt(0)->maxValue(1000000)->placeholder('0.92'),
+                    TextInput::make('rate')->label('One of the first is so many of the second')->numeric()->required()->gt(0)->maxValue(1000000)->placeholder('0.92')->helperText('For prices that follow the exchange rate by themselves, go to Prices that follow.'),
                     Select::make('ending')->label('Prices end with')->options(Money::ENDINGS)->default('99')->selectablePlaceholder(false),
                     Checkbox::make('change')->label('Change those that are there already')->helperText('Services people have already keep their price.'),
                 ])
@@ -77,9 +88,9 @@ class Taxes extends Page
 
                 return response()->streamDownload(function () use ($rows): void {
                     $out = fopen('php://output', 'w');
-                    fputcsv($out, ['country', 'rate', 'vat_number', 'currency', 'with_tax', 'tax', 'without_tax'], ';', '"', '');
+                    fputcsv($out, ['country', 'state', 'rate', 'parts', 'vat_number', 'currency', 'with_tax', 'tax', 'without_tax'], ';', '"', '');
                     foreach ($rows as $one) {
-                        fputcsv($out, [$one['country'], $one['rate'], $one['number'], $one['currency'], ...array_map(fn (string $key): string => number_format($one[$key], 2, '.', ''), ['gross', 'tax', 'net'])], ';', '"', '');
+                        fputcsv($out, [$one['country'], $one['area'], $one['rate'], collect($one['parts'])->map(fn (float $sum, string $name): string => "$name: ".number_format($sum, 2, '.', ''))->join(', '), $one['number'], $one['currency'], ...array_map(fn (string $key): string => number_format($one[$key], 2, '.', ''), ['gross', 'tax', 'net'])], ';', '"', '');
                     }
                 }, 'taxes-'.$this->chosen().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
             }),
@@ -90,6 +101,6 @@ class Taxes extends Page
     {
         [$companies, $people] = collect(Report::rows($this->chosen()))->partition(fn (array $one): bool => $one['number'] !== null);
 
-        return ['quarters' => Report::quarters(), 'chosen' => $this->chosen(), 'parts' => array_filter(['People and companies who paid tax' => $people, 'Companies who pay it themselves' => $companies], fn ($rows): bool => $rows->isNotEmpty()), 'names' => Regions::names()];
+        return ['quarters' => Report::quarters(), 'chosen' => $this->chosen(), 'parts' => array_filter(['People and companies who paid tax' => $people, 'Companies who pay it themselves' => $companies], fn ($rows): bool => $rows->isNotEmpty()), 'names' => Regions::names(), 'union' => ($year = Report::union(now()->year)) ? [now()->year => $year, now()->year - 1 => Report::union(now()->year - 1)] : []];
     }
 }

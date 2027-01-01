@@ -20,6 +20,9 @@ class Where extends Component
 
     public string $country = '';
 
+    /** The state, where a country has taxes by state. */
+    public string $area = '';
+
     public bool $company = false;
 
     public string $number = '';
@@ -31,6 +34,7 @@ class Where extends Component
     {
         $this->cart = $cart;
         $this->country = (string) Regions::country(Auth::user());
+        $this->area = (string) Regions::area(Auth::user())?->id;
         if ($one = $this->business()) {
             $this->company = true;
             $this->number = Vat::prefix($one->country).$one->number;
@@ -44,6 +48,11 @@ class Where extends Component
     private function business(): ?Business
     {
         return Auth::check() ? Business::where('user_id', Auth::id())->first() : null;
+    }
+
+    public function updatedCountry(): void
+    {
+        $this->area = '';
     }
 
     public function updatedYes(mixed $value, string|int $id): void
@@ -60,8 +69,12 @@ class Where extends Component
     public function save()
     {
         $this->resetErrorBag();
+        $areas = Regions::areas($this->country);
+        if ($areas->isNotEmpty() && ! $areas->contains('id', (int) $this->area)) {
+            return $this->addError('area', __('bxregions::t.need_area'));
+        }
         try {
-            Regions::live(Auth::user(), $this->country);
+            Regions::live(Auth::user(), $this->country, $areas->isNotEmpty() ? (int) $this->area : null);
         } catch (Refused $why) {
             return $this->addError('country', __('bxregions::t.'.$why->getMessage()));
         }
@@ -92,7 +105,7 @@ class Where extends Component
 
     public function render()
     {
-        $view = view('bxregions::where', ['names' => Regions::names(), 'mayName' => Auth::check() && $this->mayName(), 'business' => $this->business(), 'reverse' => Regions::reverse(Auth::user()) !== null, 'papers' => $this->cart ? Regions::papers(Regions::cart(), Auth::user()) : collect(), 'refuses' => $this->cart ? Regions::refuses(Auth::user(), Regions::cart()) : null]);
+        $view = view('bxregions::where', ['names' => Regions::names(), 'areas' => Regions::areas($this->country), 'free' => Regions::free(Auth::user()), 'mayName' => Auth::check() && $this->mayName(), 'business' => $this->business(), 'reverse' => Regions::reverse(Auth::user()) !== null, 'papers' => $this->cart ? Regions::papers(Regions::cart(), Auth::user()) : collect(), 'refuses' => $this->cart ? Regions::refuses(Auth::user(), Regions::cart()) : null]);
 
         return $this->cart ? $view : $view->layoutData(['title' => __('bxregions::t.menu'), 'sidebar' => true]);
     }

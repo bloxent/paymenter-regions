@@ -29,4 +29,9 @@ return [
     'agree' => '我同意',
     'agreed' => '谢谢。',
     'since' => '自 :day 起生效',
+    'area' => '州或省',
+    'choose_area' => '选择您所在的州',
+    'need_area' => '请选择您所在的州或省，以便正确计算税款。',
+    'free' => '您购买时免税。',
+    'free_until' => '您在 :day 之前购买免税。',
 ];

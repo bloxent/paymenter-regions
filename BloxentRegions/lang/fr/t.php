@@ -29,4 +29,9 @@ return [
     'agree' => 'Je suis d’accord',
     'agreed' => 'Merci.',
     'since' => 'En vigueur depuis le :day',
+    'area' => 'État ou province',
+    'choose_area' => 'Choisis ton État',
+    'need_area' => 'Indique ton État ou ta province pour que la taxe soit juste.',
+    'free' => 'Tu achètes sans taxe.',
+    'free_until' => 'Tu achètes sans taxe jusqu’au :day.',
 ];

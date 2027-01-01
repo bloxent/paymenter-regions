@@ -25,8 +25,11 @@ use Livewire\Livewire;
 use Paymenter\Extensions\Others\BloxentRegions\Livewire\Again;
 use Paymenter\Extensions\Others\BloxentRegions\Livewire\Where;
 use Paymenter\Extensions\Others\BloxentRegions\Livewire\Words;
+use Paymenter\Extensions\Others\BloxentRegions\Models\Area;
 use Paymenter\Extensions\Others\BloxentRegions\Models\Business;
+use Paymenter\Extensions\Others\BloxentRegions\Models\Follow;
 use Paymenter\Extensions\Others\BloxentRegions\Models\Paper;
+use Paymenter\Extensions\Others\BloxentRegions\Models\Person;
 use Paymenter\Extensions\Others\BloxentRegions\Models\Region;
 use Paymenter\Extensions\Others\BloxentRegions\Models\Yes;
 
@@ -34,8 +37,8 @@ use function Livewire\on;
 
 #[ExtensionMeta(
     name: 'Regions',
-    description: 'Money, language, tax and terms by country, with VAT numbers checked at the register of the EU.',
-    version: '1.0.1',
+    description: 'Money, language, tax and terms by country and state, prices that follow the exchange rate, and VAT numbers checked at the register of the EU.',
+    version: '1.1.0',
     author: 'Bloxent by Zrzur',
     url: 'https://github.com/bloxent/paymenter-regions',
     icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiBmaWxsPSJub25lIj48bWFzayBpZD0iciI+PHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNODYgMTE4QzcwIDk4IDYxIDg3IDYxIDczYTI1IDI1IDAgMCAxIDUwIDBDMTExIDg3IDEwMiA5OCA4NiAxMThaIiBmaWxsPSIjMDAwIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMTUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L21hc2s+PGcgbWFzaz0idXJsKCNyKSI+PGNpcmNsZSBjeD0iNTYiIGN5PSI1NiIgcj0iNDYiIGZpbGw9IiM4RTg3RTAiLz48cGF0aCBkPSJNMzQgMjZDNDYgMTggNjAgMjQgNTcgMzNTNDAgNDAgMzggNTBTMjIgNTMgMjAgNDVTMjUgMzEgMzQgMjZaIiBmaWxsPSIjRUFFNkZDIi8+PHBhdGggZD0iTTI4IDcwQzM4IDY2IDUwIDcyIDQ3IDgwUzM3IDk2IDMwIDg4UzIwIDc0IDI4IDcwWiIgZmlsbD0iIzU3NTE5OSIvPjxwYXRoIGQ9Ik03NCAyNEM4MiAyMiA5MiAzNCA5MCA0MlM3NCA0MiA3MiAzNlM2OCAyNiA3NCAyNFoiIGZpbGw9IiM1NzUxOTkiLz48L2c+PHBhdGggZD0iTTg2IDExOEM3MCA5OCA2MSA4NyA2MSA3M2EyNSAyNSAwIDAgMSA1MCAwQzExMSA4NyAxMDIgOTggODYgMTE4WiIgZmlsbD0iI0YyQUI2MiIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iNzMiIHI9IjkiIGZpbGw9IiM3QTRBMUMiLz48L3N2Zz4=',
@@ -65,7 +68,7 @@ class BloxentRegions extends Extension
         Livewire::component('bxregions.where', Where::class);
         Livewire::component('bxregions.again', Again::class);
         Livewire::component('bxregions.words', Words::class);
-        foreach ([Region::class, Paper::class, Business::class, Yes::class] as $one) {
+        foreach ([Region::class, Paper::class, Business::class, Yes::class, Area::class, Person::class, Follow::class] as $one) {
             Gate::policy($one, RegionsPolicy::class);
         }
         Event::listen('permissions', fn (): array => ['admin.bxregions.view' => 'View regions, papers, companies and taxes by country', 'admin.bxregions.update' => 'Change regions and papers, write tax rates and prices']);
@@ -76,7 +79,13 @@ class BloxentRegions extends Extension
         Event::listen('navigation.account', fn (): array => ['name' => __('bxregions::t.menu'), 'url' => route('bxregions.mine'), 'icon' => 'ri-map-pin', 'params' => [], 'priority' => 12]);
 
         TaxRate::addGlobalScope('bxregions', Regions::rate(...));
+        Event::listen('eloquent.retrieved: '.TaxRate::class, Split::found(...));
+        Event::listen('eloquent.retrieved: '.InvoiceSnapshot::class, Split::load(...));
         Event::listen('eloquent.creating: '.InvoiceSnapshot::class, function (InvoiceSnapshot $kept): void {
+            Split::keep($kept);
+            if ($why = Regions::free($kept->invoice?->user)?->why) {
+                $kept->properties = ($kept->properties ?? []) + ['bxregions_note' => $why];
+            }
             if ($one = Regions::reverse($kept->invoice?->user)) {
                 $kept->properties = ($kept->properties ?? []) + ['vat_number' => Vat::prefix($one->country).$one->number, 'bxregions_note' => (string) ($this->config('note') ?: 'Reverse charge')];
             }
@@ -106,11 +115,13 @@ class BloxentRegions extends Extension
 
         if (app()->runningInConsole()) {
             Schedule::call(fn () => Vat::look())->name('bxregions-numbers')->hourly()->withoutOverlapping(30)->onOneServer();
+            Schedule::call(fn () => Following::due())->name('bxregions-prices')->hourlyAt(25)->withoutOverlapping(30)->onOneServer();
         }
 
-        Event::listen('bxguard.data', fn (User $user): array => ['regions' => ['company' => ($one = Business::where('user_id', $user->id)->first()) ? ['number' => Vat::prefix($one->country).$one->number, 'name' => $one->name, 'state' => $one->state] : null, 'agreed' => DB::table('ext_bloxent_regions_yes')->where('user_id', $user->id)->orderBy('at')->get(['says', 'at'])->all()]]);
+        Event::listen('bxguard.data', fn (User $user): array => ['regions' => ['company' => ($one = Business::where('user_id', $user->id)->first()) ? ['number' => Vat::prefix($one->country).$one->number, 'name' => $one->name, 'state' => $one->state] : null, 'state' => Person::where('user_id', $user->id)->first()?->area?->name, 'agreed' => DB::table('ext_bloxent_regions_yes')->where('user_id', $user->id)->orderBy('at')->get(['says', 'at'])->all()]]);
         Event::listen('bxguard.forget', function (User $user): void {
             Business::where('user_id', $user->id)->delete();
+            Person::where('user_id', $user->id)->delete();
         });
     }
 
@@ -130,6 +141,9 @@ class BloxentRegions extends Extension
         }
         if (($this->config('need') ?? true) && ! Regions::said($user)) {
             throw new DisplayException(__('bxregions::t.need'));
+        }
+        if (($this->config('need') ?? true) && Regions::areas(Regions::said($user))->isNotEmpty() && ! Regions::area($user)) {
+            throw new DisplayException(__('bxregions::t.need_area'));
         }
         if (Regions::missing($user)->isNotEmpty()) {
             throw new DisplayException(__('bxregions::t.tick'));

@@ -30,6 +30,11 @@ W = {
 'agree': ('I agree', 'أوافق', 'Einverstanden', 'Estoy de acuerdo', 'Je suis d’accord', 'Согласен', '我同意'),
 'agreed': ('Thank you.', 'شكراً لك.', 'Danke.', 'Gracias.', 'Merci.', 'Спасибо.', '谢谢。'),
 'since': ('In force since :day', 'سارٍ منذ :day', 'Gültig seit :day', 'En vigor desde el :day', 'En vigueur depuis le :day', 'Действует с :day', '自 :day 起生效'),
+'area': ('State or province', 'الولاية أو المقاطعة', 'Bundesstaat oder Provinz', 'Estado o provincia', 'État ou province', 'Штат или провинция', '州或省'),
+'choose_area': ('Choose your state', 'اختر ولايتك', 'Wähle deinen Bundesstaat', 'Elige tu estado', 'Choisis ton État', 'Выберите свой штат', '选择您所在的州'),
+'need_area': ('Please say which state or province you live in, so that the tax is right.', 'يرجى تحديد الولاية أو المقاطعة التي تقيم فيها لتكون الضريبة صحيحة.', 'Bitte sag uns, in welchem Bundesstaat oder welcher Provinz du lebst, damit die Steuer stimmt.', 'Dinos en qué estado o provincia vives para que el impuesto sea correcto.', 'Indique ton État ou ta province pour que la taxe soit juste.', 'Укажите штат или провинцию, чтобы налог был верным.', '请选择您所在的州或省，以便正确计算税款。'),
+'free': ('You buy without tax.', 'تشتري بلا ضريبة.', 'Du kaufst ohne Steuer.', 'Compras sin impuestos.', 'Tu achètes sans taxe.', 'Вы покупаете без налога.', '您购买时免税。'),
+'free_until': ('You buy without tax until :day.', 'تشتري بلا ضريبة حتى :day.', 'Du kaufst bis :day ohne Steuer.', 'Compras sin impuestos hasta el :day.', 'Tu achètes sans taxe jusqu’au :day.', 'Вы покупаете без налога до :day.', '您在 :day 之前购买免税。'),
 }
 here = os.path.dirname(os.path.abspath(__file__)) + '/BloxentRegions/lang/'
 for at, l in enumerate(L):

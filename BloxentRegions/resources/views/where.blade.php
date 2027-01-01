@@ -9,6 +9,13 @@
             <option value="" disabled>{{ __('bxregions::t.choose') }}</option>
             @foreach ($names as $code => $name) <option value="{{ $code }}">{{ $name }}</option> @endforeach
         </x-form.select>
+        @if ($areas->isNotEmpty())
+            <x-form.select name="area" :label="__('bxregions::t.area')" required wire:model="area" wire:key="area-{{ $country }}">
+                <option value="" disabled>{{ __('bxregions::t.choose_area') }}</option>
+                @foreach ($areas as $one) <option value="{{ $one->id }}">{{ $one->name }}</option> @endforeach
+            </x-form.select>
+        @endif
+        @if ($free) <p class="bx-state is-good">{{ $free->until ? __('bxregions::t.free_until', ['day' => $free->until->isoFormat('LL')]) : __('bxregions::t.free') }}</p> @endif
         @if ($mayName)
             <label class="bx-row" style="gap: .6rem; flex-wrap: nowrap"><input type="checkbox" wire:model.live="company"> <span>{{ __('bxregions::t.company') }}</span></label>
             @if ($company)

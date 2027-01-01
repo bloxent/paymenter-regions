@@ -29,4 +29,9 @@ return [
     'agree' => 'Estoy de acuerdo',
     'agreed' => 'Gracias.',
     'since' => 'En vigor desde el :day',
+    'area' => 'Estado o provincia',
+    'choose_area' => 'Elige tu estado',
+    'need_area' => 'Dinos en qué estado o provincia vives para que el impuesto sea correcto.',
+    'free' => 'Compras sin impuestos.',
+    'free_until' => 'Compras sin impuestos hasta el :day.',
 ];
